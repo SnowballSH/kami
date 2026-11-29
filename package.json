@@ -28,26 +28,26 @@
   },
   "dependencies": {
     "matter-js": "^0.20.0",
-    "mongodb": "^7.6.0",
-    "mongodb-memory-server": "^11.3.0",
+    "mongodb": "^7.9.1",
+    "mongodb-memory-server": "^11.4.0",
     "perfect-freehand": "^1.2.3",
     "qrcode": "1.5.4",
     "roughjs": "^4.6.6",
     "wordlist-english": "1.2.1",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.14",
+    "@biomejs/biome": "^2.6.9",
     "@resvg/resvg-js": "2.6.2",
-    "@types/bun": "^1.4.2",
+    "@types/bun": "^1.4.5",
     "@types/matter-js": "^0.20.2",
     "@types/qrcode": "1.5.6",
-    "concurrently": "^10.0.5",
+    "concurrently": "^10.0.7",
     "gifenc": "1.0.3",
     "happy-dom": "^20.14.5",
     "hersheytext": "^2.0.0",
     "typescript": "^7.0.2",
-    "vite": "^8.3.1",
-    "vitest": "^5.0.2"
+    "vite": "^8.3.8",
+    "vitest": "^5.1.2"
   }
 }
