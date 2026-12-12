@@ -41,8 +41,8 @@ Built at start-up from the game's own sources of truth, never a hand-kept list:
 - the cast of `docs/spec.md` (Alice, Kami, the Sumikui, the Cheshire Cat, the Rabbit).
 
 About 2 000 game words. Beside them, English from SCOWL (via `wordlist-english`, MIT; the word lists
-are Kevin Atkinson's, permissive): sizes 10–20 as *common* (≈ 11 000 words, which a misread may also
-snap to) and 35–40 as *rare* (≈ 32 000, which are only protected, never snapped to). English keeps
+are Kevin Atkinson's, permissive): sizes 10–20 as _common_ (≈ 11 000 words, which a misread may also
+snap to) and 35–40 as _rare_ (≈ 32 000, which are only protected, never snapped to). English keeps
 ordinary words from being forced into game words. `kindOf` reads "it's", "moon's" and "ink-eater"
 by their parts.
 

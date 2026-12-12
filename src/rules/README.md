@@ -4,17 +4,17 @@
 
 ## Generous about phrasing, strict about meaning
 
-1. **`normalise.ts`** lower-cases, drops apostrophes and `'s`, rewrites symbols (`²`, `×`, `½`, `%`, every spelling of m/s² → one unit word), splits `2g` / `x2`, keeps only numerals and words, then throws away filler — *set, make, let, please, the, is, to, equal(s), like, …*. `=`, "is", "to" and "equals" all unify to nothing: no recogniser needs them. A few two-word units are fused afterwards (`slow motion` → `slowmo`, `air resistance` → `airdrag`, `upside down` → `flipped`).
+1. **`normalise.ts`** lower-cases, drops apostrophes and `'s`, rewrites symbols (`²`, `×`, `½`, `%`, every spelling of m/s² → one unit word), splits `2g` / `x2`, keeps only numerals and words, then throws away filler — _set, make, let, please, the, is, to, equal(s), like, …_. `=`, "is", "to" and "equals" all unify to nothing: no recogniser needs them. A few two-word units are fused afterwards (`slow motion` → `slowmo`, `air resistance` → `airdrag`, `upside down` → `flipped`).
 2. **Recognisers** (`recognisers/*.ts`, tried in the order listed in `grammarCompiler.ts`) each read one kind of rule. The strictness comes from one shared law in `recogniser.ts`: a recogniser only answers when **every remaining word is in its own vocabulary** (plus numerals, amount words and scope words). "bouncy mushroom", "hot air balloon", "gravity boots" and "a cow on the moon" all fail on the unknown noun and stay names.
 3. Beyond that, each recogniser wants **evidence that the sentence is about the world**, not about a drawing:
-   - a subject noun (`subjects.ts`: *g, gravity, time, speed, friction, bounciness, air, wind…*) together with an amount, a qualifier, a body or a direction — so bare "gravity", "wind" or "time" say nothing;
-   - or a universal word (*everything, world, all…*) with an adjective — "everything is ice" is a rule, "ice" is a drawing of ice;
+   - a subject noun (`subjects.ts`: _g, gravity, time, speed, friction, bounciness, air, wind…_) together with an amount, a qualifier, a body or a direction — so bare "gravity", "wind" or "time" say nothing;
+   - or a universal word (_everything, world, all…_) with an adjective — "everything is ice" is a rule, "ice" is a drawing of ice;
    - for gravity only, a celestial body needs a gravity word or "on" — "the moon" is a drawing of the moon, "on the moon" is a place.
 4. A sentence with more than one number ("gravity = (0.3, -1)") is left for the remote compiler.
 
 ## Quantities
 
-`amounts.ts` reads the one quantity in a sentence: a numeral (decimals, fractions, number words) with the unit that follows it (`g`, m/s², `%`, `x`/`times`), else *half / double / twice / triple…*, else *no / off / without…* as zero. For gravity a bare number is m/s² (`g = 3.7` → 0.38 g) and a multiple is of 1 g; with a body, a multiple scales the body ("twice earth gravity"). `bodies.ts` holds real surface gravities; `directions.ts` maps up/down/left/right (sideways is to the right) and never produces `-0`.
+`amounts.ts` reads the one quantity in a sentence: a numeral (decimals, fractions, number words) with the unit that follows it (`g`, m/s², `%`, `x`/`times`), else _half / double / twice / triple…_, else _no / off / without…_ as zero. For gravity a bare number is m/s² (`g = 3.7` → 0.38 g) and a multiple is of 1 g; with a body, a multiple scales the body ("twice earth gravity"). `bodies.ts` holds real surface gravities; `directions.ts` maps up/down/left/right (sideways is to the right) and never produces `-0`.
 
 ## Effects and glosses
 
