@@ -1,7 +1,9 @@
 import type { AuthenticatedEndpoint, FetchLike } from "../http/endpoint";
 import type { LlmConfig } from "../llm/chatClient";
+import type { SidecarAccess } from "../sidecar/onDemand";
 import { FirstReadyTranscriber, type NamedTranscriber } from "./chain";
 import { LlmTranscriber } from "./llmTranscriber";
+import { OnDemandTranscriber } from "./onDemandTranscriber";
 import { VocabularyCorrector } from "./proofread/corrector";
 import { createKamiLexicon } from "./proofread/lexicon";
 import { LlmRepairer } from "./proofread/repairer";
@@ -14,20 +16,26 @@ export interface HandwritingReaders {
   readonly sidecar: AuthenticatedEndpoint | null;
   /** A vision-capable chat model: the fallback when there is no local reader or it fails its check. */
   readonly vision: LlmConfig | null;
+  /** Set when `sidecar` runs only on demand: its check and every read start it if need be. */
+  readonly onDemand?: SidecarAccess | null;
 }
 
 /** Null when neither reader is configured; `/api/transcribe` then answers 501. */
 export const createTranscriber = (
-  { sidecar, vision }: HandwritingReaders,
+  { sidecar, vision, onDemand = null }: HandwritingReaders,
   fetchFn: FetchLike = fetch,
 ): FirstReadyTranscriber | null => {
+  const local = (endpoint: AuthenticatedEndpoint): HandwritingTranscriber => {
+    const reader = new SidecarTranscriber(endpoint, fetchFn);
+    return onDemand === null ? reader : new OnDemandTranscriber(reader, onDemand);
+  };
   const candidates: NamedTranscriber[] = [
     ...(sidecar === null
       ? []
       : [
           {
             name: `local reader (${sidecar.url})`,
-            transcriber: new SidecarTranscriber(sidecar, fetchFn),
+            transcriber: local(sidecar),
           },
         ]),
     ...(vision === null

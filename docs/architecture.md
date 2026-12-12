@@ -283,7 +283,7 @@ merged before selecting the best three and calculating certainty.
 
 **Handwriting reading.** The sidecar's local reader comes first: two small pretrained models on the
 CPU (`ml/HANDWRITING.md`), in the sidecar the server starts itself (`KAMI_SIDECAR=auto`, the image's
-default) or at `KAMI_HANDWRITING_URL`. A vision model (`KAMI_TRANSCRIBE_MODEL`, falling back to
+default; `lazy` runs it only while it is used, with the check on the first note) or at `KAMI_HANDWRITING_URL`. A vision model (`KAMI_TRANSCRIBE_MODEL`, falling back to
 `KAMI_LLM_MODEL`; URL/key shared with compilation) reads only when no sidecar passes its start-up
 check. Until a reader has passed its check, or without one, the route returns `501`. A ready reader
 returns words or `null`; the client treats failure as no words and keeps the ink. The words are

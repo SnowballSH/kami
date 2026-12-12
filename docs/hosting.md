@@ -73,7 +73,8 @@ Any secret (`*_API_KEY`, `MONGODB_URI`, `KAMI_CREDENTIALS`, `KAMI_PASSWORD`) may
 | `KAMI_LLM_URL`, `KAMI_LLM_MODEL` | off | Any OpenAI-compatible chat endpoint for the laws the offline grammar cannot read, and the model name it serves. Unset: the grammar alone, which still plays. |
 | `KAMI_LLM_API_KEY` | none | Sent as a bearer token. |
 | `KAMI_LLM_REASONING_EFFORT` | `none` | Sent as `reasoning_effort`: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `off` to never send it. A server that rejects the field is asked again without it. |
-| `KAMI_SIDECAR` | `auto` | The image starts `ml/sidecar.py` on `127.0.0.1:8790` beside the server, restarts it if it dies and stops it on shutdown. `off` does without: handwriting then needs another reader. |
+| `KAMI_SIDECAR` | `auto` | The image starts `ml/sidecar.py` on `127.0.0.1:8790` beside the server, restarts it if it dies and stops it on shutdown. `lazy` starts it only when a sketch, a note or a drawing to finish first needs it and stops it again once it has gone unused, so an idle game holds none of its memory ("Kami's Eye and the sidecar" below). `off` does without: handwriting then needs another reader. |
+| `KAMI_SIDECAR_IDLE_SECONDS` | `600` | With `KAMI_SIDECAR=lazy`: how long the sidecar may go unused before it is stopped. |
 | `KAMI_HANDWRITING_URL`, `KAMI_HANDWRITING_API_KEY` | the image's sidecar | Where handwriting is read (`POST /read`, [ml/CONTRACT.md](../ml/CONTRACT.md)): another sidecar, e.g. the `kami-eye` image on another host, or `off` to leave it to the vision model. |
 | `KAMI_HANDWRITING_REPAIR` | on when the LLM is set | `off` stops sending the text of a finished note the reader was unsure of to the LLM for a second opinion ([server/transcribe/PROOFREADING.md](../server/transcribe/PROOFREADING.md)). At most one request per such note, 2 at once, 120 a minute, 4 s each. |
 | `KAMI_TRANSCRIBE_URL`, `KAMI_TRANSCRIBE_MODEL`, `KAMI_TRANSCRIBE_API_KEY` | the LLM settings | A vision-capable model that reads handwriting, used only when no sidecar reader passes its start-up check. A text-only model fails that check and is simply not used. |
@@ -174,7 +175,8 @@ the watchdog `mongodb-memory-server` keeps beside it. That is about 350 MB of re
 has read. Boards are tiny, so mongod's WiredTiger cache (`KAMI_MONGO_CACHE_GB`, already at its
 0.25 GB minimum) stays nearly empty. The handwriting sidecar adds about 210 MB resident idle
 (Python, numpy, OpenCV, ONNX Runtime and both models), settling near 260 MB after hundreds of reads,
-for about 800–850 MB in `podman stats` in all. A `MemoryMax` of 1 GB leaves room for the static
+for about 800–850 MB in `podman stats` in all; `KAMI_SIDECAR=lazy` gives that share back whenever
+nobody has drawn for `KAMI_SIDECAR_IDLE_SECONDS`. A `MemoryMax` of 1 GB leaves room for the static
 site's compressed-file cache and bursts of drawings; check with `podman stats --no-stream`. A mounted
 Eye adds its own model to the sidecar (its RSS alone was measured at about 180–210 MB with an
 exemplar set, [ml/README.md](../ml/README.md)). One CPU is enough for a table of players: a line of
@@ -201,6 +203,12 @@ finishes drawings with its exemplar set. An artefact directory that is there but
 the sidecar ([ml/CONTRACT.md](../ml/CONTRACT.md) says which file is missing); the server logs its
 exits and keeps restarting it, less often each time, while the game plays on with the k-NN and
 without handwriting. The sidecar's lines in the server log are prefixed `sidecar:`.
+
+With `KAMI_SIDECAR=lazy` the sidecar is not running until something needs it. The first sketch of
+a session is recognised by the k-NN while it loads; the first note or finished drawing waits for
+it. It is stopped after `KAMI_SIDECAR_IDLE_SECONDS` unused and started again on demand, and the
+handwriting check runs on the first note rather than at start-up
+([server/README.md](../server/README.md), "The sidecar the server runs itself").
 
 The `kami-eye` image is the same sidecar alone, for a separate host:
 

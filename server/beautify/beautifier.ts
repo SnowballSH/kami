@@ -1,5 +1,6 @@
 import type { Stroke } from "../../src/core/geometry";
 import { type AuthenticatedEndpoint, endpointHeaders, type FetchLike } from "../http/endpoint";
+import type { SidecarAccess } from "../sidecar/onDemand";
 
 export interface BeautifyRequest {
   readonly strokes: readonly Stroke[];
@@ -54,7 +55,15 @@ class RemoteBeautifier implements Beautifier {
 
 const NO_BEAUTIFIER: Beautifier = { beautify: async () => null };
 
+/** `onDemand` is set when the model is a sidecar that runs only while used: a request waits for it. */
 export const createBeautifier = (
   endpoint: AuthenticatedEndpoint | null,
   fetchFn: FetchLike = fetch,
-): Beautifier => (endpoint === null ? NO_BEAUTIFIER : new RemoteBeautifier(endpoint, fetchFn));
+  onDemand: SidecarAccess | null = null,
+): Beautifier => {
+  if (endpoint === null) return NO_BEAUTIFIER;
+  const remote = new RemoteBeautifier(endpoint, fetchFn);
+  return onDemand === null
+    ? remote
+    : { beautify: (request) => onDemand.whenUp(() => remote.beautify(request)) };
+};

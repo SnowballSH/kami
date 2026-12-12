@@ -15,6 +15,11 @@ export interface ManagedSidecarConfig {
   readonly eyeModel: string;
   /** The handwriting bundle (`python -m handwriting.fetch`). */
   readonly handwritingModel: string;
+  /**
+   * `KAMI_SIDECAR=lazy`: started by the first request that needs it and stopped once it has gone
+   * this long unused (KAMI_SIDECAR_IDLE_SECONDS). Null runs it for as long as the server runs.
+   */
+  readonly idleMs: number | null;
 }
 
 export const managedSidecarUrl = ({ port }: ManagedSidecarConfig): string =>

@@ -145,7 +145,9 @@ describe("readConfig", () => {
   it("starts no sidecar of its own unless KAMI_SIDECAR is auto", () => {
     expect(readConfig({}).sidecar).toBeNull();
     expect(readConfig({ KAMI_SIDECAR: "off" }).sidecar).toBeNull();
-    expect(() => readConfig({ KAMI_SIDECAR: "yes" })).toThrow(/KAMI_SIDECAR must be auto or off/);
+    expect(() => readConfig({ KAMI_SIDECAR: "yes" })).toThrow(
+      /KAMI_SIDECAR must be auto, lazy or off/,
+    );
     const image = readConfig({
       KAMI_SIDECAR: " AUTO ",
       KAMI_SIDECAR_PYTHON: "/app/ml/.venv/bin/python",
@@ -161,6 +163,7 @@ describe("readConfig", () => {
       threads: 2,
       eyeModel: "/models/kami-eye",
       handwritingModel: "/app/models/handwriting",
+      idleMs: null,
     });
     const defaults = readConfig({ KAMI_SIDECAR: "auto" }).sidecar;
     expect(defaults).toMatchObject({ port: 8790, threads: null });
@@ -168,6 +171,24 @@ describe("readConfig", () => {
     expect(() => readConfig({ KAMI_SIDECAR: "auto", KAMI_EYE_THREADS: "0" })).toThrow(
       /KAMI_EYE_THREADS/,
     );
+  });
+
+  it("runs its sidecar on demand with KAMI_SIDECAR=lazy, stopping it after ten idle minutes or as told", () => {
+    expect(readConfig({ KAMI_SIDECAR: "lazy" }).sidecar).toMatchObject({ idleMs: 600_000 });
+    expect(
+      readConfig({ KAMI_SIDECAR: "lazy", KAMI_SIDECAR_IDLE_SECONDS: "90" }).sidecar,
+    ).toMatchObject({ idleMs: 90_000 });
+    expect(
+      readConfig({ KAMI_SIDECAR: "auto", KAMI_SIDECAR_IDLE_SECONDS: "90" }).sidecar,
+    ).toMatchObject({ idleMs: null });
+    expect(readConfig({ KAMI_SIDECAR: "lazy" }).handwriting).toEqual({
+      url: "http://127.0.0.1:8790",
+    });
+    for (const seconds of ["0", "-5", "soon", "1.5"]) {
+      expect(() =>
+        readConfig({ KAMI_SIDECAR: "lazy", KAMI_SIDECAR_IDLE_SECONDS: seconds }),
+      ).toThrow(/KAMI_SIDECAR_IDLE_SECONDS/);
+    }
   });
 
   it("recognises with its own sidecar only when there is an Eye for it to serve", () => {

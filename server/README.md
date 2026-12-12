@@ -132,7 +132,7 @@ the language model.
 | `KAMI_LLM_MODEL`                                                                                                 | Compiler model name; also the fallback handwriting model. Compilation is **off** unless both URL and model are set.                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `KAMI_LLM_API_KEY`                                                                                               | Optional bearer token; may be given as `KAMI_LLM_API_KEY_FILE`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `KAMI_LLM_REASONING_EFFORT`                                                                                      | What to ask for as `reasoning_effort`: `none` (default), `minimal`, `low`, `medium`, `high`, `xhigh`, or `off` to never send the field. Anything else stops start-up. A server that rejects the field is asked again without it, once, and remembered.                                                                                                                                                                                                                                                                                        |
-| `KAMI_SIDECAR`                                                                                                   | `auto` starts `ml/sidecar.py` beside the server and supervises it (the image's default); `off` or unset does not. Anything else stops start-up. See "Handwriting reading".                                                                                                                                                                                                                                                                                                                                                                    |
+| `KAMI_SIDECAR`                                                                                                   | `auto` starts `ml/sidecar.py` beside the server and supervises it (the image's default); `lazy` starts it on first use and stops it after `KAMI_SIDECAR_IDLE_SECONDS` (default `600`) unused; `off` or unset does not. Anything else stops start-up. See "Handwriting reading".                                                                                                                                                                                                                                                               |
 | `KAMI_SIDECAR_PYTHON` / `KAMI_SIDECAR_PORT`                                                                      | The Python the sidecar runs with (default `ml/.venv/bin/python` if it exists, else `python3`) and its loopback port (default `8790`).                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `KAMI_HANDWRITING_MODEL`                                                                                         | The handwriting bundle the sidecar loads (default `ml/models/handwriting`; the image bakes one in at `/app/models/handwriting`).                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `KAMI_EYE_MODEL` / `KAMI_EYE_THREADS`                                                                            | Passed to the managed sidecar: Kami's Eye artefact directory (default `ml/artifacts/kami-eye`; `/app/models/kami-eye` in the image, the pinned release baked in — the server recognises with the sidecar only when it exists) and ONNX Runtime threads (a positive integer; unset leaves Runtime its default, the image says `1`).                                                                                                                                                                                                            |
@@ -414,6 +414,30 @@ in the server's prefixed `sidecar:`; if it exits it is started again after 1 s, 
 60 s, back to 1 s after a run of a minute; on shutdown it gets `SIGINT`, then `SIGKILL` after 1.5 s, and a server that dies without stopping it takes it along (`KAMI_SIDECAR_PARENT_PID`). The
 same sidecar serves Kami's Eye when a model is at `KAMI_EYE_MODEL`: `/api/recognize` and
 `/api/beautify` then use it unless `KAMI_RECOGNIZER_URL` / `KAMI_BEAUTIFY_URL` say otherwise.
+
+`KAMI_SIDECAR=lazy` keeps that sidecar only while something uses it (`sidecar/onDemand.ts`), for a
+host where Kami is mostly idle. Nothing starts it at boot; each kind of request reaches it in the
+way that suits its budget:
+
+- **A sketch to recognise** (150–400 ms budgets) never waits. While the sidecar is not up the k-NN
+  answers alone and the sidecar is started in the background, so the Eye takes over a few seconds
+  into a drawing session. The circuit breaker only counts answers from a sidecar that is up.
+- **A note to read** and **a drawing to finish** wait for it (up to 120 s, or until the player's
+  request is abandoned), then proceed with their usual timeouts. Requests that arrive together
+  share one start.
+- **The handwriting check** that enables `/api/transcribe` moves from start-up to the first note.
+  Until it has run, the route is offered (the reader counts as ready, unchecked); the first note
+  starts the sidecar, runs the check, and is read by whichever reader passed, the vision model
+  included. If none passes, the route answers `501` from then on, as it does after a failed
+  start-up check.
+
+The sidecar is stopped (`SIGINT`, then `SIGKILL`) once `KAMI_SIDECAR_IDLE_SECONDS` have passed since
+the last request that used it finished; a request in flight is never counted as idle. The next
+request starts it again. A start that does not answer `/health` in time is stopped and retried by
+the next request; a note that arrives then is answered as no words, as when a sidecar dies under
+`auto`. While it is meant to be running, a crash restarts it with the same backoff as `auto`. The
+start-up log says `eye: starts with the first sketch` in place of the Eye's model, because no
+sidecar has been asked.
 
 Outside the image: `cd ml && uv sync --no-default-groups && uv run python -m handwriting.fetch
 models/handwriting`, then `KAMI_SIDECAR=auto bun run dev`.

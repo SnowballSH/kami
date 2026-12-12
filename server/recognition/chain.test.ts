@@ -49,6 +49,35 @@ describe("createRecognizerChain", () => {
     expect(await chain.describe()).toBe("eye: not running, using k-NN");
   });
 
+  it("asks an on-demand sidecar only while it is up, and the k-NN alone otherwise", async () => {
+    let up = false;
+    let woken = 0;
+    const answering: FetchLike = async () => Response.json({ labels: ["cake"], probs: [0.93] });
+    const knn = new RecordingKnn();
+    const lines: string[] = [];
+    const chain = createRecognizerChain({ url: SIDECAR }, knn, {
+      fetchFn: answering,
+      log: (line) => lines.push(line),
+      onDemand: {
+        whenUp: async (task) => task(),
+        ifUp: async (task) => {
+          if (up) return task();
+          woken += 1;
+          return null;
+        },
+      },
+    });
+    expect(await chain.describe()).toContain("starts with the first sketch");
+    for (let sketch = 0; sketch < 5; sketch += 1) {
+      expect(await chain.recognizer.read(SKETCH)).toEqual(FROM_KNN);
+    }
+    expect(woken).toBe(5);
+    expect(lines).toEqual([]);
+    up = true;
+    expect((await chain.recognizer.read(SKETCH)).ranking[0]?.category).toBe("cake");
+    expect(knn.asked).toHaveLength(5);
+  });
+
   it.each([
     ["no sidecar is configured", null],
     ["the configured sidecar is down", { url: SIDECAR }],

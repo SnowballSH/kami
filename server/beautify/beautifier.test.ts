@@ -43,4 +43,24 @@ describe("createBeautifier", () => {
     expect(await createBeautifier(null, bare).beautify({ strokes: STROKES })).toBeNull();
     expect(seen).toHaveLength(1);
   });
+
+  it("waits for an on-demand sidecar, and answers null when it does not come up", async () => {
+    const model: FetchLike = async () => Response.json({ tidied: STROKES, added: [] });
+    const endpoint = { url: "http://127.0.0.1:8790/complete" };
+    const ifUp = async (): Promise<null> => null;
+    const waited: string[] = [];
+    const up = createBeautifier(endpoint, model, {
+      whenUp: async (task) => {
+        waited.push("up");
+        return task();
+      },
+      ifUp,
+    });
+    expect(await (await up.beautify({ strokes: STROKES }))?.json()).toMatchObject({
+      tidied: STROKES,
+    });
+    expect(waited).toEqual(["up"]);
+    const down = createBeautifier(endpoint, model, { whenUp: async () => null, ifUp });
+    expect(await down.beautify({ strokes: STROKES })).toBeNull();
+  });
 });
