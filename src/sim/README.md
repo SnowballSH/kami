@@ -4,25 +4,25 @@
 
 ## Files
 
-| File | Holds |
-|---|---|
-| `simulation.ts` | `MatterSimulation`: owns one `BoardWorld` per loaded board, the standing `WorldPhysics`, and the tick order below |
-| `boardWorld.ts` | `BoardWorld` (engine, props, ink, Alice, checkpoints) and the questions asked of it: off the board, where to respawn, headroom to grow |
-| `alice.ts` | `AliceController`: walking, blocking, step-assist, climbing, resize, respawn, traction |
-| `contacts.ts` | Collision categories, `Contact`, slope classification, the probe helpers |
-| `inkLayer.ts` / `inkEntity.ts` | Live drawings ↔ matter bodies; rebuilds a body when a ruling changes it |
-| `inkBody.ts` | Strokes → one compound body; `ink/bearing.ts` first drops the strokes that are scenery |
-| `anchoring.ts` | Anchor-cluster counting |
-| `natures.ts` | The strategy table keyed by `Nature`: ten spirits and four roles |
-| `boardProps.ts` | The board's pre-sketched solids, door, key, goal |
-| `checkpoints.ts` | Which zones Alice has reached and where that puts her back |
-| `worldPhysics.ts` | `WorldPhysics` → matter-js numbers: accelerations, materials, per-body pushes |
-| `emptyBoard.ts` | What the simulation holds before the first `loadBoard` |
-| `constants.ts` | Every tuning number |
+| File                           | Holds                                                                                                                                  |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `simulation.ts`                | `MatterSimulation`: owns one `BoardWorld` per loaded board, the standing `WorldPhysics`, and the tick order below                      |
+| `boardWorld.ts`                | `BoardWorld` (engine, props, ink, Alice, checkpoints) and the questions asked of it: off the board, where to respawn, headroom to grow |
+| `alice.ts`                     | `AliceController`: walking, blocking, step-assist, climbing, resize, respawn, traction                                                 |
+| `contacts.ts`                  | Collision categories, `Contact`, slope classification, the probe helpers                                                               |
+| `inkLayer.ts` / `inkEntity.ts` | Live drawings ↔ matter bodies; rebuilds a body when a ruling changes it                                                                |
+| `inkBody.ts`                   | Strokes → one compound body; `ink/bearing.ts` first drops the strokes that are scenery                                                 |
+| `anchoring.ts`                 | Anchor-cluster counting                                                                                                                |
+| `natures.ts`                   | The strategy table keyed by `Nature`: ten spirits and four roles                                                                       |
+| `boardProps.ts`                | The board's pre-sketched solids, door, key, goal                                                                                       |
+| `checkpoints.ts`               | Which zones Alice has reached and where that puts her back                                                                             |
+| `worldPhysics.ts`              | `WorldPhysics` → matter-js numbers: accelerations, materials, per-body pushes                                                          |
+| `emptyBoard.ts`                | What the simulation holds before the first `loadBoard`                                                                                 |
+| `constants.ts`                 | Every tuning number                                                                                                                    |
 
 ## Load-bearing strokes
 
-A drawing is a side view, so whatever is drawn *above* a span and *within* it — the towers and cables of a bridge, the walls and roof over a floor — stands behind the walkway, not on it. `bearingStrokes` (`src/ink/bearing.ts`) keeps every span (a straight, near-level run at least `MIN_SPAN` wide) and every stroke that reaches past or below one, and drops the rest before the body is built. The autopilot's chart stamps the same subset. Rendering and erasing still use every stroke; a lone stroke is always solid.
+A drawing is a side view, so whatever is drawn _above_ a span and _within_ it — the towers and cables of a bridge, the walls and roof over a floor — stands behind the walkway, not on it. `bearingStrokes` (`src/ink/bearing.ts`) keeps every span (a straight, near-level run at least `MIN_SPAN` wide) and every stroke that reaches past or below one, and drops the rest before the body is built. The autopilot's chart stamps the same subset. Rendering and erasing still use every stroke; a lone stroke is always solid.
 
 ## Step and tick
 
@@ -63,17 +63,17 @@ They feel the world through `Feelers`: `touches(ink, offset)` is the same nudge 
 - **gravity** is copied into `engine.gravity` each tick (`GRAVITY_SCALE` px/ms² per g). Climbing and floaty ink cancel whatever the current gravity is.
 - **wind** is a force of `mass × wind × GRAVITY_SCALE` on Alice and every dynamic ink body, applied before the engine update.
 - **airDrag** multiplies each body's base `frictionAir` (capped at `MAX_AIR_FRICTION`, beyond which matter-js velocities flip sign). **friction** multiplies ink friction. **bounciness** is the restitution of ink and Alice.
-- Alice's friction is 0 by design (she is velocity-driven), so world **friction** is her *traction* instead: at 1 or more her walk is a set velocity as always; below 1 she accelerates by `SLIDE_ACCELERATION / (1 − traction)` per tick, which at 0 is exactly the slippery-ink slide.
+- Alice's friction is 0 by design (she is velocity-driven), so world **friction** is her _traction_ instead: at 1 or more her walk is a set velocity as always; below 1 she accelerates by `SLIDE_ACCELERATION / (1 − traction)` per tick, which at 0 is exactly the slippery-ink slide.
 - Airborne with no walk input she keeps her horizontal velocity instead of having it zeroed. That is what lets sideways gravity and wind carry her; on the ground, idle, she only creeps by one tick's worth of push.
 - `BOUNCE_SPEED` does not scale with gravity — that is why the Moon makes a bounce go higher.
 
 ## Alice feels her way with probes, not with engine pairs
 
-Her body is nudged 2 px down and 1.5 px ahead and tested against everything solid (`contactsAt`). Probes see a wall *before* she pushes into it, so she never shoves ink around and never jitters against it; engine pairs flicker once she stops pushing. Pairs are still merged in for touch triggers (a cake dropped on her head). A third probe, at her own position, reports the passable ink she overlaps (ladders, goals, spawn marks).
+Her body is nudged 2 px down and 1.5 px ahead and tested against everything solid (`contactsAt`). Probes see a wall _before_ she pushes into it, so she never shoves ink around and never jitters against it; engine pairs flicker once she stops pushing. Pairs are still merged in for touch triggers (a cake dropped on her head). A third probe, at her own position, reports the passable ink she overlaps (ladders, goals, spawn marks).
 
 `Matter.Query.collides` stops at the first colliding part of a compound, which hides the steep part of a blob behind a walkable one; `contactsWith` reports every part. Contact normals are re-oriented using the support point, because matter-js orients them by part centres.
 
-A contact *supports* her if its normal is within 50° of straight up, and *blocks* her if it opposes her walk by more than that. Blocked, she stops driving into it and slides under gravity.
+A contact _supports_ her if its normal is within 50° of straight up, and _blocks_ her if it opposes her walk by more than that. Blocked, she stops driving into it and slides under gravity.
 
 ## Step-assist and the slope limit
 
@@ -83,11 +83,11 @@ Against ink the rise is measured from her **last walkable footing**, not from wh
 
 ## Anchoring
 
-Stroke points are resampled every 8 px (a fast stroke may be two points), kept if within 16 px of a *marker* rect, and greedily seeded into clusters ≥ 40 px apart. A 60 px blob sat on the ground therefore counts two anchors and is static; a 30 px one is dynamic. Anchors are recounted at the body's current pose whenever a ruling is applied, so a ladder that started to tip while it was being named still holds.
+Stroke points are resampled every 8 px (a fast stroke may be two points), kept if within 16 px of a _marker_ rect, and greedily seeded into clusters ≥ 40 px apart. A 60 px blob sat on the ground therefore counts two anchors and is static; a 30 px one is dynamic. Anchors are recounted at the body's current pose whenever a ruling is applied, so a ladder that started to tip while it was being named still holds.
 
 ## What sticky ink sticks to
 
-Sticking is anchoring by touch, so it follows the anchoring rule: only **marker** solids hold ink, plus ink that is itself held (static). Glass and the door never freeze sticky ink. `spec.md` is the authority here — *"The table is glass: ink won't anchor to it, nothing sticks"*. If glass froze sticky ink, two short "glue" strokes against the table's side would make a staircase to the key and skip the cake. `simulation.test.ts` pins this.
+Sticking is anchoring by touch, so it follows the anchoring rule: only **marker** solids hold ink, plus ink that is itself held (static). Glass and the door never freeze sticky ink. `spec.md` is the authority here — _"The table is glass: ink won't anchor to it, nothing sticks"_. If glass froze sticky ink, two short "glue" strokes against the table's side would make a staircase to the key and skip the cake. `simulation.test.ts` pins this.
 
 ## Ink bodies
 

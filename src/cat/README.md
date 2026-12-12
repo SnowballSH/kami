@@ -8,22 +8,22 @@
 
 1. **Nothing said** → plain ink, and he asks what it is again.
 2. **Scripted refusals** (`scriptedRefusals.ts`), always plain ink with the authored line from `spec.md` §4:
-   - *Aimed at Alice* — a gadget for her (jetpack, superpowers), a verb acting on her ("make Alice fly", "let her jump"), Alice doing something ("she can fly"), or any mention of her that names nothing real. "A cake for Alice" is still a cake. When the thing is named *before* Alice is first mentioned, the rest only says what it is for — "a cake that makes Alice grow", "a car Alice can drive", "a cloud she can stand on" are a cake, a car and a cloud — and only a gadget is refused. A law dressed as a name ("a rock that makes Alice bouncy") still is: its nature comes from the words after her.
-   - *Aimed at the room* — a verb acting on a piece of the page ("make the door bigger", "remove the wall"). "A door" on its own is just a drawing of a door.
-   - *A key*, then *weapons and violence*.
+   - _Aimed at Alice_ — a gadget for her (jetpack, superpowers), a verb acting on her ("make Alice fly", "let her jump"), Alice doing something ("she can fly"), or any mention of her that names nothing real. "A cake for Alice" is still a cake. When the thing is named _before_ Alice is first mentioned, the rest only says what it is for — "a cake that makes Alice grow", "a car Alice can drive", "a cloud she can stand on" are a cake, a car and a cloud — and only a gadget is refused. A law dressed as a name ("a rock that makes Alice bouncy") still is: its nature comes from the words after her.
+   - _Aimed at the room_ — a verb acting on a piece of the page ("make the door bigger", "remove the wall"). "A door" on its own is just a drawing of a door.
+   - _A key_, then _weapons and violence_.
 3. **No nature found** → plain ink, with a tag line if the name carries a tag (`rose`, `tart`, `queen`), else a shrug.
-4. **Nature not allowed in this room** → plain ink: "No *cake* down here. It's only ink."
-5. **Accepted** → nature, strength from adjectives, tags, and a line: "The smallest *ladder* I ever saw." for a dot, "Near enough. Up it goes." for helicopter-likes, otherwise one of the nature's lines picked by a hash of the words, so the same name always gets the same answer.
+4. **Nature not allowed in this room** → plain ink: "No _cake_ down here. It's only ink."
+5. **Accepted** → nature, strength from adjectives, tags, and a line: "The smallest _ladder_ I ever saw." for a dot, "Near enough. Up it goes." for helicopter-likes, otherwise one of the nature's lines picked by a hash of the words, so the same name always gets the same answer.
 
 ## How a nature is found
 
 `natureResolver.ts` matches whole keywords (possibly several words) against the stemmed utterance, so plurals work and "cupcake" never matches "cup".
 
-- The player's own **description** ("bouncy", "sticky", "eat me") overrules any **thing** ("balloon"): a *bouncy balloon* bounces. Their word is law.
+- The player's own **description** ("bouncy", "sticky", "eat me") overrules any **thing** ("balloon"): a _bouncy balloon_ bounces. Their word is law.
 - Within a kind, the **longest keyword wins** ("bowling ball" over "ball"); ties go to the later word, the head of an English noun phrase.
 - When a description decides the nature and a thing of the same nature was also named, the thing is reported as the keyword so the Cat's lines can mention it.
-- A word that is only part of a longer name says nothing on its own. A description inside a longer thing is part of its name, not an adjective: *a traffic light* and *a light bulb* are lanterns, *a gummy bear* is a sweet. `PLAIN_THINGS` are names the Cat knows to be plain ink, so the keywords inside them are silenced: *a baseball bat* is not a bat, *a fire hydrant* is not fire. The player's own words outside the name still count (*a flying baseball bat* flies).
-- The match reports where it was heard (`at`, `end`), so refusals can tell a violent word inside a name (*fruit punch*, *a cannon ball*) from one said about it.
+- A word that is only part of a longer name says nothing on its own. A description inside a longer thing is part of its name, not an adjective: _a traffic light_ and _a light bulb_ are lanterns, _a gummy bear_ is a sweet. `PLAIN_THINGS` are names the Cat knows to be plain ink, so the keywords inside them are silenced: _a baseball bat_ is not a bat, _a fire hydrant_ is not fire. The player's own words outside the name still count (_a flying baseball bat_ flies).
+- The match reports where it was heard (`at`, `end`), so refusals can tell a violent word inside a name (_fruit punch_, _a cannon ball_) from one said about it.
 
 `server/natures/typedParity.test.ts` keeps typed names in step with the Eye: every Quick, Draw! category the reviewed table gives a nature must resolve to one when typed, and to the same one, except for the listed and justified differences.
 
@@ -33,18 +33,18 @@ All vocabulary lives in `lexicon.ts`; `lexicon.test.ts` checks that no keyword b
 
 Four natures are roles rather than spirits, and they are named the same way as everything else:
 
-| Say | Nature | The sim makes it |
-|---|---|---|
-| ground, floor, wall, platform, block, brick, shelf, ledge… or "solid" | `solid` | static ground exactly where it was drawn |
-| goal, finish (line), flag, exit, rabbit hole, home, win, trophy, portal | `goal` | the thing that wins the board |
-| lava, spikes, fire, danger, acid, trap, poison… or "deadly", "spiky" | `hazard` | a touch sends Alice back to her checkpoint |
-| start, spawn, "start here", "Alice starts here", checkpoint | `spawn` | her checkpoint from then on |
+| Say                                                                     | Nature   | The sim makes it                           |
+| ----------------------------------------------------------------------- | -------- | ------------------------------------------ |
+| ground, floor, wall, platform, block, brick, shelf, ledge… or "solid"   | `solid`  | static ground exactly where it was drawn   |
+| goal, finish (line), flag, exit, rabbit hole, home, win, trophy, portal | `goal`   | the thing that wins the board              |
+| lava, spikes, fire, danger, acid, trap, poison… or "deadly", "spiky"    | `hazard` | a touch sends Alice back to her checkpoint |
+| start, spawn, "start here", "Alice starts here", checkpoint             | `spawn`  | her checkpoint from then on                |
 
-The usual rules still decide clashes: the longest keyword wins, so *a rabbit hole* is a goal while *a rabbit* bounces, *a block of ice* is slippery, and *the floor is lava* is a hazard. "Alice starts here" names something real, so it is not refused as an attempt to rewrite her. Each role has its own acceptance lines in `lines.ts`.
+The usual rules still decide clashes: the longest keyword wins, so _a rabbit hole_ is a goal while _a rabbit_ bounces, _a block of ice_ is slippery, and _the floor is lava_ is a hazard. "Alice starts here" names something real, so it is not refused as an attempt to rewrite her. Each role has its own acceptance lines in `lines.ts`.
 
 ## The dot joke
 
-`name(utterance, drawing)` sees the drawing being named, so a dot called "a ladder" earns *"The smallest ladder I ever saw."* An LLM-backed Cat will use the same parameter to look at the drawing in context.
+`name(utterance, drawing)` sees the drawing being named, so a dot called "a ladder" earns _"The smallest ladder I ever saw."_ An LLM-backed Cat will use the same parameter to look at the drawing in context.
 
 ## Guesses
 
