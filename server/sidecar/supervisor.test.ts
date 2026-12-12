@@ -16,6 +16,7 @@ const CONFIG: ManagedSidecarConfig = {
   threads: 1,
   eyeModel: "/models/kami-eye",
   handwritingModel: "/app/models/handwriting",
+  idleMs: null,
 };
 
 const QUICK: Backoff = { initialMs: 5, maxMs: 20, healthyAfterMs: 10_000 };
@@ -121,6 +122,18 @@ describe("SidecarSupervisor", () => {
     await firm.stop(10);
     expect(stubborn.spawned[0]?.process.signals).toEqual(["SIGINT", "SIGKILL"]);
     expect(stubborn.spawned).toHaveLength(1);
+  });
+
+  it("can be started again after it has been stopped", async () => {
+    const { spawn, spawned } = recording();
+    const supervisor = new SidecarSupervisor(CONFIG, { spawn, log: () => {}, backoff: QUICK });
+    supervisor.start();
+    await supervisor.stop(50);
+    supervisor.start();
+    expect(spawned).toHaveLength(2);
+    expect(spawned[1]?.process.signals).toEqual([]);
+    await supervisor.stop(50);
+    expect(spawned[1]?.process.signals).toEqual(["SIGINT"]);
   });
 
   it("gives up, saying why, when there is no Python to run it with", async () => {

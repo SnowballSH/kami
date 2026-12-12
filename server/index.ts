@@ -18,9 +18,11 @@ import { indexPathsFor, loadQuickdrawCorpus } from "./quickdraw/corpus";
 import { createRecognizerChain } from "./recognition/chain";
 import { createKnnRanker } from "./recognition/ranking/ranker";
 import { createLlmSceneCompiler } from "./scene/llmSceneCompiler";
+import { OnDemandSidecar } from "./sidecar/onDemand";
 import { SidecarSupervisor } from "./sidecar/supervisor";
 import { createSketchLibrary } from "./sketch";
 import { isStageSocket, stageSockets } from "./stage/socket";
+import { CheckedOnFirstRead } from "./transcribe/onDemandTranscriber";
 import { createNoteReader, createTranscriber } from "./transcribe/transcriber";
 
 const API_PREFIX = "/api";
@@ -29,7 +31,11 @@ const log = (line: string): void => console.log(`  ${line}`);
 
 const config = readConfig();
 const sidecar = config.sidecar === null ? null : new SidecarSupervisor(config.sidecar, { log });
-sidecar?.start();
+const onDemand =
+  sidecar === null || config.sidecar?.idleMs == null
+    ? null
+    : new OnDemandSidecar(sidecar, { idleMs: config.sidecar.idleMs, log });
+if (onDemand === null) sidecar?.start();
 const connection = await connectDatabase(config.database);
 
 const boards = new BoardRepository(connection.db);
@@ -45,14 +51,35 @@ const sketches = await createSketchLibrary(config.sketchesDirectory, {
   stored: quickdraw.corpus,
   log,
 });
-const eye = createRecognizerChain(config.recognizer, knn.ranker, { log });
+const eye = createRecognizerChain(config.recognizer, knn.ranker, {
+  log,
+  onDemand: onDemand?.serving(config.recognizer) ?? null,
+});
 
 const controllers = await startControllers(config.controllers, { log });
 
 const compiler = createLlmCompiler(config.llm);
-const transcriber = createTranscriber({ sidecar: config.handwriting, vision: config.transcribe });
+const readerOnDemand = onDemand?.serving(config.handwriting) ?? null;
+const transcriber = createTranscriber({
+  sidecar: config.handwriting,
+  vision: config.transcribe,
+  onDemand: readerOnDemand,
+});
+const logHandwritingCheck = (reads: boolean): void =>
+  log(
+    reads
+      ? `handwriting reader is ready: ${transcriber?.chosen}`
+      : `handwriting reader disabled: no reader passed its ${readerOnDemand === null ? "start-up" : "first-note"} check`,
+  );
 const handwriting =
-  transcriber === null ? null : createNoteReader(transcriber, config.handwritingRepair);
+  transcriber === null
+    ? null
+    : createNoteReader(
+        readerOnDemand === null
+          ? transcriber
+          : new CheckedOnFirstRead(transcriber, logHandwritingCheck),
+        config.handwritingRepair,
+      );
 const access = new ApiAccess(config.access, Date.now, log);
 const stage = stageSockets(access);
 const api = createApi({
@@ -60,7 +87,7 @@ const api = createApi({
   boards,
   recognizer: eye.recognizer,
   compiler,
-  beautifier: createBeautifier(config.beautifier),
+  beautifier: createBeautifier(config.beautifier, fetch, onDemand?.serving(config.beautifier)),
   controllers: controllers.hub,
   handwriting,
   exemplars: createExemplarSource(sketches, quickdrawNatureTable),
@@ -123,7 +150,9 @@ log(
     ? `recognition: ${knn.size} Quick, Draw! sketches; ${knn.describe()}`
     : "recognition: empty (run `bun run quickdraw:ingest`, or point KAMI_QUICKDRAW_SNAPSHOT at a corpus)",
 );
-void (sidecar?.whenUp() ?? Promise.resolve()).then(() => eye.describe()).then(log);
+void (onDemand === null ? (sidecar?.whenUp() ?? Promise.resolve()) : Promise.resolve())
+  .then(() => eye.describe())
+  .then(log);
 log(`beautifier: ${config.beautifier?.url ?? "none attached"}`);
 log(sketches.describe());
 log(`controllers: ${controllers.description}`);
@@ -132,10 +161,12 @@ log(`model compile: ${config.llm === null ? "off" : config.llm.model}`);
 log(
   sidecar === null
     ? "sidecar: off (KAMI_SIDECAR=auto starts ml/sidecar.py beside the server)"
-    : `sidecar: starting ${config.sidecar?.script} on ${sidecar.url}`,
+    : onDemand === null
+      ? `sidecar: starting ${config.sidecar?.script} on ${sidecar.url}`
+      : `sidecar: ${config.sidecar?.script} starts on ${sidecar.url} when first needed, and stops after ${(config.sidecar?.idleMs ?? 0) / 1000} s unused`,
 );
 log(
-  `handwriting: ${transcriber === null ? "off" : `${transcriber.candidates.join(", then ")} (checking)`}`,
+  `handwriting: ${transcriber === null ? "off" : `${transcriber.candidates.join(", then ")} (${readerOnDemand === null ? "checking" : "checked on the first note"})`}`,
 );
 if (transcriber !== null) {
   log(
@@ -146,7 +177,8 @@ if (transcriber !== null) {
 /**
  * One request each, in sequence: the rules model is asked "hello" so a cold local model loads before
  * the first player needs it (skipped with KAMI_LLM_WARM_UP=off, where every request is paid for); the
- * handwriting reader's start-up check is what enables /api/transcribe, so it always runs, once.
+ * handwriting reader's start-up check is what enables /api/transcribe, so it always runs, once —
+ * on the first note instead when the reader is a sidecar that only runs on demand.
  */
 const warmUp = async (): Promise<void> => {
   if (config.llm !== null) {
@@ -157,13 +189,8 @@ const warmUp = async (): Promise<void> => {
       log("model warm-up skipped (KAMI_LLM_WARM_UP=off)");
     }
   }
-  if (transcriber === null) return;
-  const reads = await transcriber.warmUp();
-  log(
-    reads
-      ? `handwriting reader is ready: ${transcriber.chosen}`
-      : "handwriting reader disabled: no reader passed its start-up check",
-  );
+  if (transcriber === null || readerOnDemand !== null) return;
+  logHandwritingCheck(await transcriber.warmUp());
 };
 void warmUp();
 
@@ -184,6 +211,7 @@ const SIDECAR_GRACE_MS = 1500;
 
 const shutDown = once(async () => {
   setTimeout(() => process.exit(0), SHUTDOWN_GRACE_MS).unref();
+  await onDemand?.close();
   await sidecar?.stop(SIDECAR_GRACE_MS);
   await controllers.close();
   await tlsServer?.stop(true);

@@ -28,7 +28,8 @@ const EMBEDDED_DATA_DIRECTORY = fileURLToPath(new URL("../.kami-data", import.me
 const QUICKDRAW_SNAPSHOT_NAME = "quickdraw.ndjson.gz";
 const BUILT_WEB_DIRECTORY = fileURLToPath(new URL("../dist", import.meta.url));
 const ML_DIRECTORY = fileURLToPath(new URL("../ml", import.meta.url));
-const SIDECAR_MODES = ["auto", "off"] as const;
+const SIDECAR_MODES = ["auto", "lazy", "off"] as const;
+const DEFAULT_SIDECAR_IDLE_SECONDS = 600;
 
 export interface ServerConfig {
   readonly hostname: string;
@@ -43,7 +44,7 @@ export interface ServerConfig {
   readonly handwriting: AuthenticatedEndpoint | null;
   /** The text model asked to reconsider a settled note the reader was unsure of; null never asks. */
   readonly handwritingRepair: LlmConfig | null;
-  /** The sidecar the server starts and supervises itself (KAMI_SIDECAR=auto); null when off. */
+  /** The sidecar the server starts and supervises itself (KAMI_SIDECAR=auto or lazy); null when off. */
   readonly sidecar: ManagedSidecarConfig | null;
   /** Ask the rules model one warm-up question at start-up; off spares a paid gateway the request. */
   readonly warmUp: boolean;
@@ -161,12 +162,15 @@ const pythonOfTheSidecar = (): string => {
   return existsSync(venv) ? venv : "python3";
 };
 
-/** `KAMI_SIDECAR=auto` starts ml/sidecar.py beside the server (the image's default); off by default. */
+/**
+ * `KAMI_SIDECAR=auto` starts ml/sidecar.py beside the server (the image's default); `lazy` starts it
+ * on first use and stops it when idle (`sidecar/onDemand.ts`); off by default.
+ */
 const managedSidecarFrom = (env: Env): ManagedSidecarConfig | null => {
   const mode = (nonEmpty(env.KAMI_SIDECAR) ?? "off").toLowerCase();
   if (!(SIDECAR_MODES as readonly string[]).includes(mode)) {
     throw new Error(
-      `KAMI_SIDECAR must be ${SIDECAR_MODES.join(" or ")}, not "${env.KAMI_SIDECAR}"`,
+      `KAMI_SIDECAR must be ${SIDECAR_MODES.slice(0, -1).join(", ")} or ${SIDECAR_MODES.at(-1)}, not "${env.KAMI_SIDECAR}"`,
     );
   }
   if (mode === "off") return null;
@@ -178,6 +182,11 @@ const managedSidecarFrom = (env: Env): ManagedSidecarConfig | null => {
     eyeModel: nonEmpty(env.KAMI_EYE_MODEL) ?? join(ML_DIRECTORY, "artifacts", "kami-eye"),
     handwritingModel:
       nonEmpty(env.KAMI_HANDWRITING_MODEL) ?? join(ML_DIRECTORY, "models", "handwriting"),
+    idleMs:
+      mode === "lazy"
+        ? (positiveIntegerOrNull(env, "KAMI_SIDECAR_IDLE_SECONDS") ??
+            DEFAULT_SIDECAR_IDLE_SECONDS) * 1000
+        : null,
   };
 };
 

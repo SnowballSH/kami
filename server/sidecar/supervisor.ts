@@ -69,17 +69,21 @@ const spawnWithBun: SpawnSidecar = ({ command, env, cwd, onLine }) => {
 
 const SIDECAR_PREFIX = "sidecar: ";
 
+interface Run {
+  readonly stopping: AbortController;
+  readonly ended: Promise<void>;
+}
+
 /**
- * Runs ml/sidecar.py as a child process for as long as the server runs: its output goes to the
- * server's log line by line, a crash restarts it after a doubling pause (reset by a long healthy
- * run), and stopping asks it to finish (SIGINT) before it is killed.
+ * Runs ml/sidecar.py as a child process from `start` to `stop`: its output goes to the server's
+ * log line by line, a crash restarts it after a doubling pause (reset by a long healthy run), and
+ * stopping asks it to finish (SIGINT) before it is killed. A stopped supervisor can be started again.
  */
 export class SidecarSupervisor {
   readonly #config: ManagedSidecarConfig;
   readonly #options: SupervisorOptions;
   #child: SidecarProcess | null = null;
-  readonly #stopping = new AbortController();
-  #supervising: Promise<void> | null = null;
+  #run: Run | null = null;
 
   constructor(config: ManagedSidecarConfig, options: Partial<SupervisorOptions> = {}) {
     this.#config = config;
@@ -99,7 +103,9 @@ export class SidecarSupervisor {
   }
 
   start(): void {
-    this.#supervising ??= this.#supervise();
+    if (this.#run !== null) return;
+    const stopping = new AbortController();
+    this.#run = { stopping, ended: this.#supervise(stopping.signal) };
   }
 
   /** Resolves with what the sidecar can do once it answers /health, or null if it never does. */
@@ -108,12 +114,14 @@ export class SidecarSupervisor {
       timeoutMs,
       pollMs,
       now: this.#options.now,
-      signal: this.#stopping.signal,
+      ...(this.#run === null ? {} : { signal: this.#run.stopping.signal }),
     });
   }
 
   async stop(graceMs = 2_000): Promise<void> {
-    this.#stopping.abort();
+    const run = this.#run;
+    if (run === null) return;
+    run.stopping.abort();
     const child = this.#child;
     if (child !== null) {
       child.kill("SIGINT");
@@ -123,23 +131,24 @@ export class SidecarSupervisor {
       ]);
       if (!ended) child.kill("SIGKILL");
     }
-    await this.#supervising;
+    await run.ended;
+    if (this.#run === run) this.#run = null;
   }
 
-  async #supervise(): Promise<void> {
+  async #supervise(stopping: AbortSignal): Promise<void> {
     const { backoff, log, now } = this.#options;
     let delayMs = backoff.initialMs;
-    while (!this.#stopping.signal.aborted) {
+    while (!stopping.aborted) {
       const started = now();
       const child = this.#launch();
       if (child === null) return;
       this.#child = child;
       const code = await child.exited;
       this.#child = null;
-      if (this.#stopping.signal.aborted) break;
+      if (stopping.aborted) break;
       if (now() - started >= backoff.healthyAfterMs) delayMs = backoff.initialMs;
       log(`${SIDECAR_PREFIX}exited with ${code ?? "a signal"}; restarting in ${delayMs / 1000} s`);
-      await pause(delayMs, this.#stopping.signal);
+      await pause(delayMs, stopping);
       delayMs = Math.min(delayMs * 2, backoff.maxMs);
     }
   }
