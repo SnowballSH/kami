@@ -37,7 +37,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@resvg/resvg-js": "2.6.2",
     "@types/bun": "^1.4.5",
     "@types/matter-js": "^0.20.2",
@@ -47,7 +47,7 @@
     "happy-dom": "^21.0.4",
     "hersheytext": "^2.0.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
 }
