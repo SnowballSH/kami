@@ -525,7 +525,7 @@ without progress) usually closes such a connection first. A dropped browser `Eve
 `retry: 1000` with `Last-Event-ID` and catches up, or gets `resync`. So a reader that never reads costs the
 server at most its limit plus Bun's ~3 MB, however much is written to the board. An older Bun (measured:
 1.3.14) pulls the whole body into its own write buffer whatever the client reads, so there only `idleTimeout`
-bounds it; the server warns at start on anything before the pinned 1.4.2 (`packageManager`, `Containerfile`).
+bounds it; the server warns at start on anything before 1.4.2 (the pin is 1.5.0: `packageManager`, `Containerfile`).
 `server/sync/testing/stalledReaderProbe.ts` measures this on a real `Bun.serve` connection whose client
 stops reading; `boardEventStream.test.ts` runs it (skipped on a Bun before 1.4.2).
 

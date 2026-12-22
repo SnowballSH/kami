@@ -3,13 +3,12 @@
 # sketches it recognises with (their features precomputed) and the sidecar that reads handwriting
 # on the CPU, which the server starts itself. docs/hosting.md explains how to run it.
 
-ARG BUN_VERSION=1.4.2
 ARG MONGOD_VERSION=8.2.6
 ARG QUICKDRAW_SAMPLES_PER_CATEGORY=300
 ARG UV_VERSION=0.12.19
 ARG PYTHON_VERSION=3.12
 
-FROM docker.io/oven/bun:${BUN_VERSION} AS build
+FROM docker.io/oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS build
 ENV MONGOMS_DISABLE_POSTINSTALL=1
 WORKDIR /app
 COPY package.json bun.lock ./
@@ -29,7 +28,7 @@ ENV MONGOMS_VERSION=${MONGOD_VERSION} \
 RUN bun scripts/container/fetchMongod.ts /out/mongod/mongod
 
 
-FROM docker.io/oven/bun:${BUN_VERSION} AS production-deps
+FROM docker.io/oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS production-deps
 ENV MONGOMS_DISABLE_POSTINSTALL=1
 WORKDIR /app
 COPY package.json bun.lock ./
@@ -64,7 +63,7 @@ RUN .venv/bin/python -m compileall -q -x '/\.venv/' . \
     && .venv/bin/python -c "import sidecar"
 
 
-FROM docker.io/oven/bun:${BUN_VERSION}-slim AS runtime
+FROM docker.io/oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d AS runtime
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libcurl4t64 libssl3t64 libglib2.0-0t64 \
     && rm -rf /var/lib/apt/lists/* \

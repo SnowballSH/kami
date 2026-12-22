@@ -7,6 +7,9 @@
   HackMIT 2026 · Alice in Wonderland · Entertainment track
 </p>
 
+> **Frozen since 2026-12-22.** Kami is finished and still hosted, but no longer developed: no new features
+> and no routine dependency updates. Only severe bugs and security problems get fixed.
+
 *Kami* (紙) is paper; *kami* (神) is the spirit in a thing. It is a puzzle-platformer on one endless
 whiteboard. Alice can hop, not fly — but you can draw. Whatever you sketch becomes solid ink, and
 whatever you call it, it becomes: *a bouncy mushroom*, *a ladder*, *a car*. Write a law of physics on the
@@ -70,7 +73,7 @@ optional and set by environment variables ([server/README.md](server/README.md))
 (`KAMI_RECOGNIZER_URL`), any OpenAI-compatible model for the laws the grammar cannot read (`KAMI_LLM_URL`),
 and `MONGODB_URI`.
 
-`bun run check` is the gate: typecheck, lint and about 2,400 tests, including headless playthroughs of
+`bun run check` is the gate: typecheck, lint and about 3,100 tests, including headless playthroughs of
 whole boards.
 
 ## Host it
