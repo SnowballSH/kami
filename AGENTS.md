@@ -2,6 +2,10 @@
 
 `docs/spec.md` is the source of truth for what Kami is. `docs/architecture.md` explains how the software demo is put together.
 
+**Kami is frozen as of 2026-12-22.** It stays hosted but is no longer developed. Change it only to fix a severe
+bug or a security problem: no features, refactors or routine dependency updates. Dependabot opens security
+updates only (`.github/dependabot.yml`).
+
 ## Code and Technology Guidelines
 
 * At most 4 subagents at any time. Use Sonnet 5 for boring (i.e. verification) tasks, Opus 5.5 for hard (i.e. large engineering or design) tasks.

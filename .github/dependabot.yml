@@ -1,9 +1,11 @@
+# Kami is frozen (README.md). A limit of 0 stops version updates; security updates keep their own limit.
 version: 2
 updates:
   - package-ecosystem: bun
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       compatible:
         update-types: [minor, patch]
@@ -11,6 +13,7 @@ updates:
     directory: /ml
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       compatible:
         update-types: [minor, patch]
@@ -18,10 +21,12 @@ updates:
     directories: [/, /ml]
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       actions:
         patterns: ['*']
