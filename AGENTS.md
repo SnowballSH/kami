@@ -4,9 +4,9 @@
 
 **Kami is frozen as of 2026-12-22.** It stays hosted but is no longer developed. Change it only to fix a severe
 bug or a security problem: no features, refactors or routine dependency updates. Dependabot's version
-updates are off (`.github/dependabot.yml`). It still opens security updates for `ml/uv.lock` and GitHub Actions,
-but it has none for Bun or Docker, and GitHub's alerts read `package.json`, not `bun.lock`: check the JavaScript
-packages by hand with `bun audit`.
+updates are off (`.github/dependabot.yml`). It still opens security updates for `ml/uv.lock`, and for nothing
+else: it has none for Bun or Docker, and GitHub raises no alerts for actions pinned by SHA, as these are. Check
+those by hand, the JavaScript packages with `bun audit` (GitHub's alerts read `package.json`, not `bun.lock`).
 
 ## Code and Technology Guidelines
 

@@ -1,5 +1,5 @@
-# Kami is frozen (README.md). A limit of 0 stops version updates. Security updates still arrive for uv and
-# GitHub Actions; Dependabot does not support them for Bun or Docker, so run `bun audit` by hand.
+# Kami is frozen (README.md). A limit of 0 stops version updates. Security updates still arrive for uv only:
+# AGENTS.md says why, and what to check by hand.
 version: 2
 updates:
   - package-ecosystem: bun
